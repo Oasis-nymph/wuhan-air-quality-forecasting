@@ -1,0 +1,13 @@
+# Raw data (local only)
+data/*.csv
+data/*.zip
+
+# Secrets
+config.py
+.env
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
