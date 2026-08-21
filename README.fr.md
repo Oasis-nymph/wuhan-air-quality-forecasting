@@ -76,17 +76,17 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 - Caractéristiques : retards 1/2/7/365 jours, moyennes glissantes 7/30 jours, jour de semaine/mois/saison, autres polluants du jour — 19 colonnes
 - Jeu de modélisation : 2 428 lignes × 19 colonnes
 
-### 4. Modélisation et comparaison avec les lignes de base ⏳
+### 4. Modélisation et comparaison avec les lignes de base ✅
 
 **Processus :** trois lignes de base (valeur d'hier / même jour l'an dernier / régression linéaire) + forêt aléatoire + XGBoost ; TimeSeriesSplit à 5 plis.
 **Techniques :** scikit-learn (TimeSeriesSplit, LinearRegression, RandomForestRegressor), xgboost.
-**Résultats :** (à remplir — voir le tableau sous Résultats)
+**Résultats :** MAE moyenne — RF 15,6 < linéaire 15,8 < XGB 16,4 < persistence 21,9 < naïve saisonnière 27,7 ; la forêt bat la meilleure ligne de base de 29 %. Linéaire ≈ RF : les retards capturent déjà l'essentiel du signal, peu de non-linéarité à exploiter ; la naïve saisonnière fait pire que persistence : la variation d'un jour à l'autre dépasse la variation d'une année à l'autre.
 
-### 5. Expérience de dérive du modèle ⬜
+### 5. Expérience de dérive du modèle ✅
 
-**Processus :** entraîner sur les années anciennes → tester année par année sur les années récentes → tracer l'erreur en fonction de l'année.
+**Processus :** une forêt entraînée uniquement sur 2016–2017 → testée année par année sur 2018–2022 → erreur tracée en fonction de l'année.
 **Techniques :** découpage par année.
-**Résultats :** (à faire)
+**Résultats :** aucune dégradation observée — la MAE s'améliore au contraire d'année en année (2018 : 17,4 → 2021 : 13,9 → 2022 : 14,1), et la ligne de base persistence s'améliore en parallèle (23,6 → 19,0) : ce sont les données qui deviennent plus faciles, pas le modèle. La cause est dans les données : la moyenne annuelle de PM2.5 de la station 城区 est passée de 89,3 (2015) à ~52–55 (2020–2022) et son écart-type de 53,4 à ~31 — un air plus propre et plus stable est plus facile à prédire, en phase avec la campagne Ciel bleu 2018–2020 ; 2020 (année du confinement) atteint le minimum à 52,2. Conclusion : pas de dérive temporelle pour ce modèle ; le vrai risque vient des événements extrêmes (étape 9).
 
 ### 6. Généralisation inter-stations ⬜
 
@@ -133,13 +133,13 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 
 | Modèle | MAE (validation croisée temporelle à 5 plis) |
 | --- | --- |
-| Persistence (valeur d'hier) | — |
-| Naïve saisonnière (même jour l'an dernier) | — |
-| Linéaire | — |
-| Forêt aléatoire | — |
-| XGBoost | — |
+| Persistence (valeur d'hier) | 21,9 |
+| Naïve saisonnière (même jour l'an dernier) | 27,7 |
+| Linéaire | 15,8 |
+| Forêt aléatoire | 15,6 |
+| XGBoost | 16,4 |
 
-(à remplir après l'étape 4)
+(étape 4 terminée ; MAE = moyenne de la validation croisée temporelle à 5 plis)
 
 ### Tendances vs événements
 

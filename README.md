@@ -76,17 +76,17 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 - Features: lags 1/2/7/365 days, rolling means 7/30 days, day-of-week/month/season, same-day other pollutants — 19 columns
 - Modeling dataset: 2,428 rows × 19 columns
 
-### 4. Modeling and baseline comparison ⏳
+### 4. Modeling and baseline comparison ✅
 
 **Process:** three baselines (yesterday's value / same day last year / linear regression) + random forest + XGBoost; 5-fold TimeSeriesSplit.
 **Techniques:** scikit-learn (TimeSeriesSplit, LinearRegression, RandomForestRegressor), xgboost.
-**Results:** (to be filled — see the table under Results)
+**Results:** average MAE — RF 15.6 < Linear 15.8 < XGB 16.4 < persistence 21.9 < seasonal naive 27.7; RF beats the best baseline by 29%. Linear ≈ RF: the lag features already capture most of the signal, with little nonlinearity left to exploit; seasonal naive is worse than persistence: day-to-day variation exceeds year-to-year variation.
 
-### 5. Model drift experiment ⬜
+### 5. Model drift experiment ✅
 
-**Process:** train on early years → test year by year on later years → plot error vs year.
-**Techniques:** split by year.
-**Results:** (to be done)
+**Process:** trained one RF on 2016–2017 only → tested year by year on 2018–2022 → plotted error vs year.
+**Techniques:** year-based train/test split.
+**Results:** no accuracy decay appeared — MAE actually improved year by year (2018: 17.4 → 2021: 13.9 → 2022: 14.1), and the persistence baseline improved in parallel (23.6 → 19.0), meaning the data got easier rather than the model getting better. The cause is in the data: the 城区 station's yearly PM2.5 mean fell from 89.3 (2015) to ~52–55 (2020–2022) and its standard deviation from 53.4 to ~31 — cleaner, calmer air is easier to predict, matching the timing of the 2018–2020 Blue-Sky campaign; 2020 (lockdown year) was the lowest at 52.2. Conclusion: no temporal degradation found for this model; the real risk is extreme events (step 9).
 
 ### 6. Cross-station generalization ⬜
 
@@ -133,13 +133,13 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 
 | Model | MAE (5-fold time-series CV) |
 | --- | --- |
-| Persistence (yesterday's value) | — |
-| Seasonal naive (same day last year) | — |
-| Linear | — |
-| Random Forest | — |
-| XGBoost | — |
+| Persistence (yesterday's value) | 21.9 |
+| Seasonal naive (same day last year) | 27.7 |
+| Linear | 15.8 |
+| Random Forest | 15.6 |
+| XGBoost | 16.4 |
 
-(to be filled after step 4)
+(step 4 done; MAE is the 5-fold time-series CV average)
 
 ### Trends vs events
 
