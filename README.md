@@ -56,6 +56,10 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 - AQI is high in winter, low in summer (January median 108 vs July 57); PM2.5 and O3 are negatively correlated (r ≈ -0.26)
 - Primary pollutants: O3_8h 31.1% / PM2.5 29.5% — PM2.5 dominates in winter, O3 in summer
 
+![AQI time series (Chengqu station)](output/fig1_aqi_timeseries.png)
+
+![PM2.5 by month (boxplot)](output/fig2_pm25_monthly.png)
+
 ### 2. Cleaning ✅
 
 **Process:** handled four kinds of data problems.
@@ -88,34 +92,41 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 **Techniques:** year-based train/test split.
 **Results:** no accuracy decay appeared — MAE actually improved year by year (2018: 17.4 → 2021: 13.9 → 2022: 14.1), and the persistence baseline improved in parallel (23.6 → 19.0), meaning the data got easier rather than the model getting better. The cause is in the data: the 城区 station's yearly PM2.5 mean fell from 89.3 (2015) to ~52–55 (2020–2022) and its standard deviation from 53.4 to ~31 — cleaner, calmer air is easier to predict, matching the timing of the 2018–2020 Blue-Sky campaign; 2020 (lockdown year) was the lowest at 52.2. Conclusion: no temporal degradation found for this model; the real risk is extreme events (step 9).
 
-### 6. Cross-station generalization ⬜
+![Model drift curve: fixed 2016-2017 training, tested year by year](output/fig3_drift.png)
 
-**Process:** train on some stations → test on the others, to see how well the model transfers.
-**Techniques:** split by station.
-**Results:** (to be done)
+### 6. Cross-station generalization ✅
 
-### 7. Recent-period test ⬜
+**Process:** trained on 3 stations (城区/沌口新区/武昌紫阳, 7,266 rows combined) → tested on 2 stations the model never saw.
+**Techniques:** station-based train/test split; features built per station.
+**Results:** 汉口花桥 RF MAE 14.5 (persistence 23.5); 民族大道182号 15.3 (persistence 23.8) — 36–38% better than the baseline and on par with the within-station CV (15.6). The model captures city-wide weather/diffusion/emission patterns that transfer to unseen stations with almost no loss.
 
-**Process:** aggregate the hourly file to daily → use it as a "deployment-period" test set after 2023-12.
-**Techniques:** pandas (resample / groupby).
-**Results:** (to be done)
+### 7. Recent-period test ✅
 
-### 8. Primary-pollutant trend analysis ⬜
+**Process:** aggregated the 2023-12 → 2024-04 hourly file (城区 station) to daily means → retrained on 2015–2022 with deployment-only features (dropping lag365) → tested on 81 days from 2024-01-12 to 2024-04-05.
+**Techniques:** pandas (rename / groupby daily means / rolling warm-up).
+**Results:** recent RF MAE 21.2 vs persistence 29.2 — both worse than the 2015–2022 period (15.6 / 21.9), because early 2024 was an anomalous window: daily PM2.5 mean back up to 77.2, standard deviation 45.5, single-day extreme of 257 (event-driven volatility: cold waves, freezing rain, Spring Festival); yet RF still beats the baseline by 27% and remains useful in a harder deployment window. Consistent with step 5: ordinary years are getting easier, the risk concentrates in event-driven periods (handled in step 9).
 
-**Process:** parse the primaryep field → quantify the winter-PM2.5 / summer-O3 switch and its year-to-year trend.
-**Techniques:** pandas (str.split, groupby, pivot_table).
-**Results:** (to be done)
+![Recent period: actual vs RF prediction](output/fig4_recent.png)
 
-### 9. Extreme-pollution days + policy-period error analysis ⬜
+### 8. Primary-pollutant trend analysis ✅
 
-**Process:** flag extreme PM2.5 days with z-scores → compare model errors on those days; annotate heavy-pollution emergency-response / holiday periods and analyze errors.
-**Techniques:** scipy / pandas + manual event annotation.
-**Results:** (to be done)
+**Process:** parsed the primaryep field → computed dominant-pollutant shares by month and by year.
+**Techniques:** pandas (str.split, pivot_table, share normalization).
+**Results:** by month — a clean winter/summer switch: PM2.5 dominates 74–79% of Jan–Feb, O3_8h 85–94% of Jun–Aug, with spring/autumn as transition seasons (NO2/PM10 shares rise). By year — a "policy relay": PM2.5 fell from 53% (2015) to 22–32% (2021–2022) while O3_8h rose from 24% to 39–49%; since 2018, O3 has overtaken PM2.5 as the top primary pollutant. Note: 2022 data ends in October (winter months missing), so its yearly share is not fully comparable.
 
-### 10. Results wrap-up + README finalization ⬜
+![Dominant pollutant share by month and year](output/fig5_pollutant_shift.png)
 
-**Process:** compile the results tables, check the trilingual READMEs, tidy the notebook.
-**Results:** (to be done)
+### 9. Extreme-pollution days + event-period error analysis ✅
+
+**Process:** defined extreme days (PM2.5 > mean + 2σ = 139) → time-split 80/20 training → compared errors on extreme vs ordinary days → inspected two event windows.
+**Techniques:** scikit-learn (time-based split), pandas (window slicing).
+**Results:** 15 extreme days in the test period — extreme-day MAE 34.1 vs ordinary-day 12.6, **2.7× worse**, directly confirming that risk concentrates in extreme events. Spring Festival 2022 week MAE 21.0 (elevated): PM2.5 spiked to 135 on New Year's Day and dropped to 60 the next day — the model cannot track sudden jumps (7-day window, small sample, observational only). The 2022 summer-heat window MAE was just 9.5 (low): PM2.5 averaged 22.4 (max 36) — the heat drove O3 up (see step 8), not PM2.5. Takeaway: an event's impact on forecast difficulty depends on which variable it affects; extreme pollution days are the real monitoring target.
+
+### 10. Results wrap-up + README finalization ✅
+
+**Process:** three event-comparison figures + summary table + trilingual README finalized.
+**Techniques:** matplotlib (event annotation, grouped bars).
+**Results:** the lockdown is the strongest signal — Feb–Mar 2020 mean PM2.5 was 50.7, about 26–28 lower than 78.8/76.5 in 2018/2019. The Military Games signal is weak — October 2019 (45.4) was below 2018 (60.8) but on par with 2017 (45.1) and 2021 (46.5); October 2018 was itself elevated. The 2022 summer O3 signal points the right way but is modest — Jul–Aug O3 averaged 69.7 vs 64.6/64.3 in 2020/2021, about 8% higher. Conclusion: daily records alone cannot separate event effects from long-term policy trends, which is why this report stays descriptive and avoids causal attribution.
 
 ## Fix log
 
@@ -126,6 +137,7 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 - 08-19 From 2018 on, ~2 duplicate revisions per day (id 27xxx/161xxx) → averaged per (station, day)
 - 08-19 git: user.name/email not configured → git config --global
 - 08-19 push rejected (remote auto-generated README) → git push -f origin main
+- 08-20 Step 7 KeyError: hourly column names differ from the daily file (pm25onehouriaqi etc., no aqi column) → renamed first, then aggregated by day without aqi
 
 ## Results
 
@@ -153,10 +165,14 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 | 2 | 2019-10-18 → 10-27 | 7th Military World Games | Temporary controls → October 2019 PM2.5 lower than October of neighboring years |
 | 3 | 2022-07-08 → 08-31 | Extreme heat and drought in the Yangtze basin | Strong heat and radiation → summer O3 clearly elevated (O3 correlates positively with temperature) |
 
-**Figures to produce:**
+**Event comparison figures:**
 
-- [ ] Full-year AQI plot with the 3 event lines (one plot telling the whole story)
-- [ ] Lockdown comparison: Feb–Mar 2020 vs the same periods of 2018/2019
-- [ ] Military Games comparison: Oct 2019 vs Oct 2018/2021
-- [ ] Summer O3 comparison: Jul–Aug 2022 vs the same periods of 2020/2021
-- [ ] One-sentence summary
+![Full-year AQI with 3 event windows](output/fig6_events_overview.png)
+
+![Lockdown comparison: Feb–Mar PM2.5 (2020: 50.7 vs 2018/2019: 78.8/76.5)](output/fig7_lockdown.png)
+
+![Military Games comparison: Oct PM2.5 (2019: 45.4 vs 2018: 60.8)](output/fig8_military.png)
+
+![Summer O3 comparison: Jul–Aug O3 (2022: 69.7 vs 2020/2021: 64.6/64.3)](output/fig9_summer_o3.png)
+
+One-sentence summary: the lockdown signal is strong, the Military Games weak and the summer O3 modest — events are entangled with long-term policy trends, so daily records support description, not attribution.

@@ -56,6 +56,10 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 - AQI élevé en hiver, bas en été (médiane de janvier 108 contre 57 en juillet) ; PM2.5 et O3 négativement corrélés (r ≈ -0,26)
 - Polluants principaux : O3_8h 31,1 % / PM2.5 29,5 % — le PM2.5 domine en hiver, l'O3 en été
 
+![Série temporelle de l'AQI (station Chengqu)](output/fig1_aqi_timeseries.png)
+
+![PM2.5 par mois (boîtes à moustaches)](output/fig2_pm25_monthly.png)
+
 ### 2. Nettoyage ✅
 
 **Processus :** traitement de quatre types de problèmes.
@@ -88,34 +92,41 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 **Techniques :** découpage par année.
 **Résultats :** aucune dégradation observée — la MAE s'améliore au contraire d'année en année (2018 : 17,4 → 2021 : 13,9 → 2022 : 14,1), et la ligne de base persistence s'améliore en parallèle (23,6 → 19,0) : ce sont les données qui deviennent plus faciles, pas le modèle. La cause est dans les données : la moyenne annuelle de PM2.5 de la station 城区 est passée de 89,3 (2015) à ~52–55 (2020–2022) et son écart-type de 53,4 à ~31 — un air plus propre et plus stable est plus facile à prédire, en phase avec la campagne Ciel bleu 2018–2020 ; 2020 (année du confinement) atteint le minimum à 52,2. Conclusion : pas de dérive temporelle pour ce modèle ; le vrai risque vient des événements extrêmes (étape 9).
 
-### 6. Généralisation inter-stations ⬜
+![Courbe de dérive : entraînement fixe 2016-2017, test année par année](output/fig3_drift.png)
 
-**Processus :** entraîner sur certaines stations → tester sur les autres, pour voir la capacité de transfert du modèle.
-**Techniques :** découpage par station.
-**Résultats :** (à faire)
+### 6. Généralisation inter-stations ✅
 
-### 7. Test sur période récente ⬜
+**Processus :** entraînement sur 3 stations (城区/沌口新区/武昌紫阳, 7 266 lignes au total) → test sur 2 stations jamais vues par le modèle.
+**Techniques :** découpage par station ; caractéristiques construites station par station.
+**Résultats :** 汉口花桥 MAE RF 14,5 (persistence 23,5) ; 民族大道182号 15,3 (persistence 23,8) — 36–38 % meilleures que la ligne de base et équivalentes à la validation croisée intra-station (15,6). Le modèle capture des motifs de météo/diffusion/émissions communs à la ville, transférables à des stations inconnues presque sans perte.
 
-**Processus :** agréger le fichier horaire au jour → l'utiliser comme jeu de test « période de déploiement » après 2023-12.
-**Techniques :** pandas (resample / groupby).
-**Résultats :** (à faire)
+### 7. Test sur période récente ✅
 
-### 8. Analyse de l'évolution du polluant principal ⬜
+**Processus :** agrégation du fichier horaire 2023-12 → 2024-04 (station 城区) en moyennes quotidiennes → ré-entraînement sur 2015–2022 avec les caractéristiques de déploiement uniquement (sans lag365) → test sur 81 jours du 2024-01-12 au 2024-04-05.
+**Techniques :** pandas (rename / moyennes groupby par jour / rodage rolling).
+**Résultats :** MAE récente RF 21,2 contre persistence 29,2 — toutes deux moins bonnes que sur 2015–2022 (15,6 / 21,9), car début 2024 fut une fenêtre anormale : moyenne quotidienne de PM2.5 remontée à 77,2, écart-type 45,5, extrême sur un jour de 257 (volatilité liée aux événements : vagues de froid, pluie verglaçante, Nouvel An chinois) ; la forêt reste 27 % meilleure que la ligne de base et demeure utile dans une fenêtre de déploiement plus difficile. Cohérent avec l'étape 5 : les années ordinaires deviennent plus faciles, le risque se concentre sur les périodes événementielles (traité à l'étape 9).
 
-**Processus :** analyser le champ primaryep → quantifier l'alternance hiver-PM2.5 / été-O3 et sa tendance annuelle.
-**Techniques :** pandas (str.split, groupby, pivot_table).
-**Résultats :** (à faire)
+![Période récente : réel vs prédiction RF](output/fig4_recent.png)
 
-### 9. Jours de pollution extrême + analyse d'erreur sur périodes de politique ⬜
+### 8. Analyse de l'évolution du polluant principal ✅
 
-**Processus :** marquer les jours extrêmes de PM2.5 par z-score → comparer les erreurs du modèle ces jours-là ; annoter les périodes d'alerte pollution / jours fériés et analyser les erreurs.
-**Techniques :** scipy / pandas + annotation manuelle d'événements.
-**Résultats :** (à faire)
+**Processus :** analyse du champ primaryep → parts des polluants dominants par mois et par année.
+**Techniques :** pandas (str.split, pivot_table, normalisation des parts).
+**Résultats :** par mois — alternance hiver/été nette : le PM2.5 domine 74–79 % de janvier–février, l'O3_8h 85–94 % de juin–août, le printemps et l'automne étant des transitions (parts NO2/PM10 en hausse). Par année — un « relais des politiques » : le PM2.5 passe de 53 % (2015) à 22–32 % (2021–2022) tandis que l'O3_8h monte de 24 % à 39–49 % ; depuis 2018, l'O3 dépasse le PM2.5 comme premier polluant principal. Note : les données 2022 s'arrêtent en octobre (mois d'hiver manquants), la part annuelle n'est donc pas entièrement comparable.
 
-### 10. Compilation des résultats + finalisation du README ⬜
+![Part du polluant dominant par mois et par année](output/fig5_pollutant_shift.png)
 
-**Processus :** compiler les tableaux de résultats, vérifier les README trilingues, nettoyer le notebook.
-**Résultats :** (à faire)
+### 9. Jours de pollution extrême + analyse d'erreur sur périodes d'événements ✅
+
+**Processus :** définition des jours extrêmes (PM2.5 > moyenne + 2σ = 139) → entraînement/test 80/20 temporel → comparaison des erreurs jours extrêmes / jours ordinaires → inspection de deux fenêtres d'événements.
+**Techniques :** scikit-learn (découpage temporel), pandas (découpage de fenêtres).
+**Résultats :** 15 jours extrêmes dans la période de test — MAE jours extrêmes 34,1 contre jours ordinaires 12,6, **2,7× pire**, confirmant directement que le risque se concentre sur les événements extrêmes. Semaine du Nouvel An chinois 2022 : MAE 21,0 (élevée) — le PM2.5 a bondi à 135 le jour de l'an puis chuté à 60 le lendemain, le modèle ne suit pas les sauts brusques (fenêtre de 7 jours, petit échantillon, observation seulement). Fenêtre de canicule de l'été 2022 : MAE 9,5 (basse) — PM2.5 moyen de 22,4 (max 36) ; la chaleur a fait monter l'O3 (voir étape 8), pas le PM2.5. À retenir : l'impact d'un événement sur la difficulté de prévision dépend de la variable qu'il affecte ; les jours de pollution extrême sont la vraie cible du suivi.
+
+### 10. Compilation des résultats + finalisation du README ✅
+
+**Processus :** trois figures de comparaison d'événements + tableau récapitulatif + README trilingue finalisé.
+**Techniques :** matplotlib (annotation d'événements, barres groupées).
+**Résultats :** le confinement est le signal le plus fort — moyenne PM2.5 de février–mars 2020 : 50,7, soit ~26–28 de moins que les 78,8/76,5 de 2018/2019. Le signal des Jeux militaires est faible — octobre 2019 (45,4) est sous 2018 (60,8) mais comparable à 2017 (45,1) et 2021 (46,5) ; octobre 2018 était lui-même élevé. Le signal O3 de l'été 2022 va dans le bon sens mais reste modeste — moyenne O3 de juillet–août 69,7 contre 64,6/64,3 en 2020/2021, soit ~8 % de plus. Conclusion : les relevés quotidiens seuls ne peuvent pas séparer l'effet des événements des tendances politiques de long terme ; ce rapport reste donc descriptif, sans attribution causale.
 
 ## Journal de corrections
 
@@ -126,6 +137,7 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 - 08-19 Depuis 2018, ~2 révisions dupliquées par jour (id 27xxx/161xxx) → moyenne par (station, jour)
 - 08-19 git : user.name/email non configurés → git config --global
 - 08-19 push rejeté (README généré automatiquement à distance) → git push -f origin main
+- 08-20 Étape 7 KeyError : noms de colonnes horaires différents du quotidien (pm25onehouriaqi, etc., pas de colonne aqi) → renommage d'abord, puis agrégation par jour sans aqi
 
 ## Résultats
 
@@ -153,10 +165,14 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 | 2 | 2019-10-18 → 10-27 | 7es Jeux mondiaux militaires | Contrôles temporaires → PM2.5 d'octobre 2019 inférieur aux octobres des années voisines |
 | 3 | 2022-07-08 → 08-31 | Chaleur extrême et sécheresse dans le bassin du Yangtsé | Forte chaleur et rayonnement → O3 estival nettement plus élevé (O3 corrélé positivement à la température) |
 
-**Figures à produire :**
+**Figures de comparaison d'événements :**
 
-- [ ] Tracé annuel de l'AQI avec les 3 lignes d'événements (une figure pour tout raconter)
-- [ ] Comparaison du confinement : févr.–mars 2020 vs mêmes périodes de 2018/2019
-- [ ] Comparaison des Jeux militaires : octobre 2019 vs octobre 2018/2021
-- [ ] Comparaison de l'O3 estival : juil.–août 2022 vs mêmes périodes de 2020/2021
-- [ ] Résumé en une phrase
+![AQI annuel avec 3 fenêtres d'événements](output/fig6_events_overview.png)
+
+![Comparaison du confinement : PM2.5 févr.–mars (2020 : 50,7 vs 2018/2019 : 78,8/76,5)](output/fig7_lockdown.png)
+
+![Comparaison des Jeux militaires : PM2.5 d'octobre (2019 : 45,4 vs 2018 : 60,8)](output/fig8_military.png)
+
+![Comparaison de l'O3 estival : juil.–août (2022 : 69,7 vs 2020/2021 : 64,6/64,3)](output/fig9_summer_o3.png)
+
+Résumé en une phrase : signal du confinement fort, Jeux militaires faible, O3 estival modeste — les événements se mêlent aux tendances politiques de long terme ; les relevés quotidiens permettent la description, pas l'attribution.
