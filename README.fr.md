@@ -47,7 +47,7 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 
 ## Journal des étapes
 
-### 1. Inspection des données ✅
+### 1. Inspection des données
 
 **Processus :** téléchargement des deux CSV après inscription réelle → contrôle des lignes, stations, périodes, taux de manquants, espaces réservés.
 **Techniques :** pandas (read_csv / isnull / groupby), matplotlib, seaborn.
@@ -60,7 +60,7 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 
 ![PM2.5 par mois (boîtes à moustaches)](output/fig2_pm25_monthly.png)
 
-### 2. Nettoyage ✅
+### 2. Nettoyage
 
 **Processus :** traitement de quatre types de problèmes.
 **Techniques :** pandas (na_values / dropna / fusion par moyenne groupby).
@@ -71,7 +71,7 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 - Depuis 2018, ~2 révisions dupliquées par jour → fusionnées par moyenne par (station, jour)
 - Total : 100 000 → 92 173 lignes
 
-### 3. Série principale + ingénierie de caractéristiques ✅
+### 3. Série principale + ingénierie de caractéristiques
 
 **Processus :** choix de la station la plus complète (城区) → construction de la série quotidienne → comblement des trous du calendrier → construction des caractéristiques.
 **Techniques :** pandas (shift / rolling / reindex / interpolate).
@@ -80,13 +80,13 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 - Caractéristiques : retards 1/2/7/365 jours, moyennes glissantes 7/30 jours, jour de semaine/mois/saison, autres polluants du jour — 19 colonnes
 - Jeu de modélisation : 2 428 lignes × 19 colonnes
 
-### 4. Modélisation et comparaison avec les lignes de base ✅
+### 4. Modélisation et comparaison avec les lignes de base
 
 **Processus :** trois lignes de base (valeur d'hier / même jour l'an dernier / régression linéaire) + forêt aléatoire + XGBoost ; TimeSeriesSplit à 5 plis.
 **Techniques :** scikit-learn (TimeSeriesSplit, LinearRegression, RandomForestRegressor), xgboost.
 **Résultats :** MAE moyenne — RF 15,6 < linéaire 15,8 < XGB 16,4 < persistence 21,9 < naïve saisonnière 27,7 ; la forêt bat la meilleure ligne de base de 29 %. Linéaire ≈ RF : les retards capturent déjà l'essentiel du signal, peu de non-linéarité à exploiter ; la naïve saisonnière fait pire que persistence : la variation d'un jour à l'autre dépasse la variation d'une année à l'autre.
 
-### 5. Expérience de dérive du modèle ✅
+### 5. Expérience de dérive du modèle
 
 **Processus :** une forêt entraînée uniquement sur 2016–2017 → testée année par année sur 2018–2022 → erreur tracée en fonction de l'année.
 **Techniques :** découpage par année.
@@ -94,13 +94,13 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 
 ![Courbe de dérive : entraînement fixe 2016-2017, test année par année](output/fig3_drift.png)
 
-### 6. Généralisation inter-stations ✅
+### 6. Généralisation inter-stations
 
 **Processus :** entraînement sur 3 stations (城区/沌口新区/武昌紫阳, 7 266 lignes au total) → test sur 2 stations jamais vues par le modèle.
 **Techniques :** découpage par station ; caractéristiques construites station par station.
 **Résultats :** 汉口花桥 MAE RF 14,5 (persistence 23,5) ; 民族大道182号 15,3 (persistence 23,8) — 36–38 % meilleures que la ligne de base et équivalentes à la validation croisée intra-station (15,6). Le modèle capture des motifs de météo/diffusion/émissions communs à la ville, transférables à des stations inconnues presque sans perte.
 
-### 7. Test sur période récente ✅
+### 7. Test sur période récente
 
 **Processus :** agrégation du fichier horaire 2023-12 → 2024-04 (station 城区) en moyennes quotidiennes → ré-entraînement sur 2015–2022 avec les caractéristiques de déploiement uniquement (sans lag365) → test sur 81 jours du 2024-01-12 au 2024-04-05.
 **Techniques :** pandas (rename / moyennes groupby par jour / rodage rolling).
@@ -108,7 +108,7 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 
 ![Période récente : réel vs prédiction RF](output/fig4_recent.png)
 
-### 8. Analyse de l'évolution du polluant principal ✅
+### 8. Analyse de l'évolution du polluant principal
 
 **Processus :** analyse du champ primaryep → parts des polluants dominants par mois et par année.
 **Techniques :** pandas (str.split, pivot_table, normalisation des parts).
@@ -116,13 +116,13 @@ Les colonnes de polluants sont des sous-indices IAQI (pas des concentrations). V
 
 ![Part du polluant dominant par mois et par année](output/fig5_pollutant_shift.png)
 
-### 9. Jours de pollution extrême + analyse d'erreur sur périodes d'événements ✅
+### 9. Jours de pollution extrême + analyse d'erreur sur périodes d'événements
 
 **Processus :** définition des jours extrêmes (PM2.5 > moyenne + 2σ = 139) → entraînement/test 80/20 temporel → comparaison des erreurs jours extrêmes / jours ordinaires → inspection de deux fenêtres d'événements.
 **Techniques :** scikit-learn (découpage temporel), pandas (découpage de fenêtres).
 **Résultats :** 15 jours extrêmes dans la période de test — MAE jours extrêmes 34,1 contre jours ordinaires 12,6, **2,7× pire**, confirmant directement que le risque se concentre sur les événements extrêmes. Semaine du Nouvel An chinois 2022 : MAE 21,0 (élevée) — le PM2.5 a bondi à 135 le jour de l'an puis chuté à 60 le lendemain, le modèle ne suit pas les sauts brusques (fenêtre de 7 jours, petit échantillon, observation seulement). Fenêtre de canicule de l'été 2022 : MAE 9,5 (basse) — PM2.5 moyen de 22,4 (max 36) ; la chaleur a fait monter l'O3 (voir étape 8), pas le PM2.5. À retenir : l'impact d'un événement sur la difficulté de prévision dépend de la variable qu'il affecte ; les jours de pollution extrême sont la vraie cible du suivi.
 
-### 10. Compilation des résultats + finalisation du README ✅
+### 10. Compilation des résultats + finalisation du README
 
 **Processus :** trois figures de comparaison d'événements + tableau récapitulatif + README trilingue finalisé.
 **Techniques :** matplotlib (annotation d'événements, barres groupées).

@@ -47,7 +47,7 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 
 ## Step log
 
-### 1. Data inspection ✅
+### 1. Data inspection
 
 **Process:** downloaded the two CSVs after real-name registration → checked row counts, stations, date ranges, missing rates, placeholders.
 **Techniques:** pandas (read_csv / isnull / groupby), matplotlib, seaborn.
@@ -60,7 +60,7 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 
 ![PM2.5 by month (boxplot)](output/fig2_pm25_monthly.png)
 
-### 2. Cleaning ✅
+### 2. Cleaning
 
 **Process:** handled four kinds of data problems.
 **Techniques:** pandas (na_values / dropna / groupby mean merge).
@@ -71,7 +71,7 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 - From 2018 on, ~2 duplicate revisions per day → merged by averaging per (station, day)
 - Total: 100,000 → 92,173 rows
 
-### 3. Main series + feature engineering ✅
+### 3. Main series + feature engineering
 
 **Process:** picked the most complete station (城区) → built the daily series → filled calendar gaps → built features.
 **Techniques:** pandas (shift / rolling / reindex / interpolate).
@@ -80,13 +80,13 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 - Features: lags 1/2/7/365 days, rolling means 7/30 days, day-of-week/month/season, same-day other pollutants — 19 columns
 - Modeling dataset: 2,428 rows × 19 columns
 
-### 4. Modeling and baseline comparison ✅
+### 4. Modeling and baseline comparison
 
 **Process:** three baselines (yesterday's value / same day last year / linear regression) + random forest + XGBoost; 5-fold TimeSeriesSplit.
 **Techniques:** scikit-learn (TimeSeriesSplit, LinearRegression, RandomForestRegressor), xgboost.
 **Results:** average MAE — RF 15.6 < Linear 15.8 < XGB 16.4 < persistence 21.9 < seasonal naive 27.7; RF beats the best baseline by 29%. Linear ≈ RF: the lag features already capture most of the signal, with little nonlinearity left to exploit; seasonal naive is worse than persistence: day-to-day variation exceeds year-to-year variation.
 
-### 5. Model drift experiment ✅
+### 5. Model drift experiment
 
 **Process:** trained one RF on 2016–2017 only → tested year by year on 2018–2022 → plotted error vs year.
 **Techniques:** year-based train/test split.
@@ -94,13 +94,13 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 
 ![Model drift curve: fixed 2016-2017 training, tested year by year](output/fig3_drift.png)
 
-### 6. Cross-station generalization ✅
+### 6. Cross-station generalization
 
 **Process:** trained on 3 stations (城区/沌口新区/武昌紫阳, 7,266 rows combined) → tested on 2 stations the model never saw.
 **Techniques:** station-based train/test split; features built per station.
 **Results:** 汉口花桥 RF MAE 14.5 (persistence 23.5); 民族大道182号 15.3 (persistence 23.8) — 36–38% better than the baseline and on par with the within-station CV (15.6). The model captures city-wide weather/diffusion/emission patterns that transfer to unseen stations with almost no loss.
 
-### 7. Recent-period test ✅
+### 7. Recent-period test
 
 **Process:** aggregated the 2023-12 → 2024-04 hourly file (城区 station) to daily means → retrained on 2015–2022 with deployment-only features (dropping lag365) → tested on 81 days from 2024-01-12 to 2024-04-05.
 **Techniques:** pandas (rename / groupby daily means / rolling warm-up).
@@ -108,7 +108,7 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 
 ![Recent period: actual vs RF prediction](output/fig4_recent.png)
 
-### 8. Primary-pollutant trend analysis ✅
+### 8. Primary-pollutant trend analysis
 
 **Process:** parsed the primaryep field → computed dominant-pollutant shares by month and by year.
 **Techniques:** pandas (str.split, pivot_table, share normalization).
@@ -116,13 +116,13 @@ Pollutant columns are IAQI sub-indices (not concentrations). See the fix log for
 
 ![Dominant pollutant share by month and year](output/fig5_pollutant_shift.png)
 
-### 9. Extreme-pollution days + event-period error analysis ✅
+### 9. Extreme-pollution days + event-period error analysis
 
 **Process:** defined extreme days (PM2.5 > mean + 2σ = 139) → time-split 80/20 training → compared errors on extreme vs ordinary days → inspected two event windows.
 **Techniques:** scikit-learn (time-based split), pandas (window slicing).
 **Results:** 15 extreme days in the test period — extreme-day MAE 34.1 vs ordinary-day 12.6, **2.7× worse**, directly confirming that risk concentrates in extreme events. Spring Festival 2022 week MAE 21.0 (elevated): PM2.5 spiked to 135 on New Year's Day and dropped to 60 the next day — the model cannot track sudden jumps (7-day window, small sample, observational only). The 2022 summer-heat window MAE was just 9.5 (low): PM2.5 averaged 22.4 (max 36) — the heat drove O3 up (see step 8), not PM2.5. Takeaway: an event's impact on forecast difficulty depends on which variable it affects; extreme pollution days are the real monitoring target.
 
-### 10. Results wrap-up + README finalization ✅
+### 10. Results wrap-up + README finalization
 
 **Process:** three event-comparison figures + summary table + trilingual README finalized.
 **Techniques:** matplotlib (event annotation, grouped bars).
