@@ -4,7 +4,20 @@
 
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md)
 
-**TL;DR** — 用 8 年官方日报（武汉 23 站点）预测次日 PM2.5：随机森林 MAE 15.6，比"昨日值"基线好 29%。漂移实验显示模型随时间不退化——是空气本身变干净、变平稳了；极端污染日的误差是普通日的 2.7 倍——真正的风险是事件，不是时间。
+**TL;DR** — 用武汉 23 站 8 年官方日报预测次日 PM2.5：随机森林平均误差 15.6，比"直接用昨天值"好 29%。原以为模型会随时间老化，实测误差逐年变小——查了数据，是空气本身在变干净、变平稳。还搞不定的：极端污染日（误差 2.7 倍）、初一那种骤变。
+
+## 文件夹
+
+```
+wuhan-air-quality-forecasting/
+├── README.md          ← 本文件（步骤记录 + 改错日志）
+├── requirements.txt   ← 依赖
+├── .gitignore
+├── data/              ← 原始数据（不上传）+ 数据说明
+├── notebooks/         ← 主工作笔记本 eda.ipynb
+├── src/               ← 可复用脚本（后续从笔记本提炼）
+└── output/            ← 图表
+```
 
 ## 技术手段
 
@@ -23,29 +36,11 @@
 - 跨站点泛化：用部分站点的数据训练，测试在其他站点的表现
 - 数据科学作品集项目
 
-## 与常见教程式项目的区别
+## 类似项目
 
-| 常见教程式项目 | 本项目 |
-| --- | --- |
-| 用现成的 Kaggle 干净数据 | 用官方原始数据（政府开放平台） |
-| 直接建模，不过问数据 | 先体检、再清洗，每个坑都记入改错日志 |
-| 随机划分训练/测试（时间泄漏） | TimeSeriesSplit 时间序列交叉验证，不随机打乱 |
-| 没有基线 | persistence / seasonal-naive 双基线 |
-| 跑一个分数就结束 | 漂移 / 跨站 / 部署 / 事件四类实验 |
-| 结论："模型很准" | 结论："模型什么时候开始不准"——极端日误差 2.7 倍 |
-
-## 文件夹
-
-```
-wuhan-air-quality-forecasting/
-├── README.md          ← 本文件（步骤记录 + 改错日志）
-├── requirements.txt   ← 依赖
-├── .gitignore
-├── data/              ← 原始数据（不上传）+ 数据说明
-├── notebooks/         ← 主工作笔记本 eda.ipynb
-├── src/               ← 可复用脚本（后续从笔记本提炼）
-└── output/            ← 图表
-```
+- [finiteloop/air-quality](https://github.com/finiteloop/air-quality) — 实时空气质量监测（传感器流）
+- [imshreyshah/air-quality-analysis-forecasting](https://github.com/imshreyshah/air-quality-analysis-forecasting) — Prophet 单模型分析与预测
+- [jyoti0225/Air-Pollution-Forecasting](https://github.com/jyoti0225/Air-Pollution-Forecasting) — LSTM 时间序列预测
 
 ## 数据简介
 

@@ -4,7 +4,20 @@
 
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md)
 
-**TL;DR** — À partir de 8 ans de relevés quotidiens officiels (23 stations, Wuhan), une forêt aléatoire prédit le PM2.5 du lendemain avec une MAE de 15,6, soit 29 % de mieux que la ligne de base persistence. Une expérience de dérive ne montre aucune dégradation dans le temps — c'est l'air lui-même qui est devenu plus propre et plus stable ; les erreurs des jours de pollution extrême sont 2,7× plus élevées que celles des jours ordinaires. Le vrai risque vient des événements, pas du temps.
+**TL;DR** — Avec 8 ans de relevés quotidiens officiels de 23 stations de Wuhan, une forêt aléatoire prédit le PM2.5 du lendemain avec une MAE de 15,6 — 29 % de mieux que la simple valeur d'hier. Je m'attendais à ce que le modèle vieillisse ; au lieu de cela, l'erreur a diminué année après année, parce que l'air lui-même est devenu plus propre et plus stable. Ce qu'il gère encore mal : les jours de pollution extrême (erreur 2,7× pire) et les sauts brusques comme le pic du Nouvel An chinois.
+
+## Arborescence
+
+```
+wuhan-air-quality-forecasting/
+├── README.md          ← ce fichier (journal des étapes + journal de corrections)
+├── requirements.txt   ← dépendances
+├── .gitignore
+├── data/              ← données brutes (non publiées) + notes
+├── notebooks/         ← notebook principal eda.ipynb
+├── src/               ← scripts réutilisables (à extraire du notebook)
+└── output/            ← figures
+```
 
 ## Techniques
 
@@ -23,29 +36,11 @@
 - Généralisation inter-stations : entraîner sur certaines stations, tester sur les autres
 - Projet de portfolio en science des données
 
-## Ce qui rend ce projet différent
+## Projets similaires
 
-| Projet de tutoriel typique | Ce projet |
-| --- | --- |
-| Jeu de données Kaggle déjà propre | Données officielles brutes (plateforme ouverte gouvernementale) |
-| Le modèle d'abord, les données jamais remises en question | Inspection → nettoyage → un journal de corrections pour chaque problème trouvé |
-| Découpage aléatoire train/test (fuite temporelle) | TimeSeriesSplit, sans mélange |
-| Aucune ligne de base | Lignes de base persistence et naïve saisonnière |
-| Un score et c'est fini | Expériences de dérive / inter-stations / déploiement / événements |
-| « Le modèle est précis » | « Quand cesse-t-il d'être précis » — jours extrêmes 2,7× pires |
-
-## Arborescence
-
-```
-wuhan-air-quality-forecasting/
-├── README.md          ← ce fichier (journal des étapes + journal de corrections)
-├── requirements.txt   ← dépendances
-├── .gitignore
-├── data/              ← données brutes (non publiées) + notes
-├── notebooks/         ← notebook principal eda.ipynb
-├── src/               ← scripts réutilisables (à extraire du notebook)
-└── output/            ← figures
-```
+- [finiteloop/air-quality](https://github.com/finiteloop/air-quality) — surveillance de la qualité de l'air en temps réel (flux de capteurs)
+- [imshreyshah/air-quality-analysis-forecasting](https://github.com/imshreyshah/air-quality-analysis-forecasting) — analyse et prévision avec un modèle Prophet unique
+- [jyoti0225/Air-Pollution-Forecasting](https://github.com/jyoti0225/Air-Pollution-Forecasting) — prévision de séries temporelles PM2.5 avec LSTM
 
 ## Données
 

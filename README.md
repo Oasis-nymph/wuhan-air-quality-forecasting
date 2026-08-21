@@ -4,7 +4,20 @@
 
 [English](README.md) · [中文](README.zh.md) · [Français](README.fr.md)
 
-**TL;DR** — Using 8 years of official daily air-quality records (23 stations, Wuhan), a random-forest model predicts next-day PM2.5 with MAE 15.6, 29% better than the persistence baseline. A drift experiment shows no degradation over time — the air itself became cleaner and calmer; errors on extreme-pollution days are 2.7× higher than on ordinary days. The real risk is events, not time.
+**TL;DR** — Using 8 years of official daily records from 23 Wuhan stations, a random forest predicts next-day PM2.5 with MAE 15.6 — 29% better than just using yesterday's value. I expected the model to age over time; instead the error shrank year by year, because the air itself got cleaner and calmer. What it still handles badly: extreme pollution days (2.7× worse error) and sudden jumps like the Spring Festival spike.
+
+## Folder layout
+
+```
+wuhan-air-quality-forecasting/
+├── README.md          ← this file (step log + fix log)
+├── requirements.txt   ← dependencies
+├── .gitignore
+├── data/              ← raw data (not uploaded) + data notes
+├── notebooks/         ← main working notebook eda.ipynb
+├── src/               ← reusable scripts (to be extracted from the notebook)
+└── output/            ← figures
+```
 
 ## Techniques
 
@@ -23,29 +36,11 @@
 - Cross-station generalization: train on some stations, test on the others
 - Data-science portfolio project
 
-## What makes this different
+## Similar projects
 
-| Typical tutorial project | This project |
-| --- | --- |
-| Clean Kaggle dataset | Raw official data (government open-data platform) |
-| Model first, data never questioned | Inspection → cleaning → a fix log for every issue found |
-| Random train/test split (temporal leakage) | TimeSeriesSplit, no shuffling |
-| No baselines | Persistence & seasonal-naive baselines |
-| One score and done | Drift / cross-station / deployment / event experiments |
-| "The model is accurate" | "When does it stop being accurate" — extreme days are 2.7× worse |
-
-## Folder layout
-
-```
-wuhan-air-quality-forecasting/
-├── README.md          ← this file (step log + fix log)
-├── requirements.txt   ← dependencies
-├── .gitignore
-├── data/              ← raw data (not uploaded) + data notes
-├── notebooks/         ← main working notebook eda.ipynb
-├── src/               ← reusable scripts (to be extracted from the notebook)
-└── output/            ← figures
-```
+- [finiteloop/air-quality](https://github.com/finiteloop/air-quality) — real-time air-quality monitoring (sensor streams)
+- [imshreyshah/air-quality-analysis-forecasting](https://github.com/imshreyshah/air-quality-analysis-forecasting) — analysis & forecasting with a single Prophet model
+- [jyoti0225/Air-Pollution-Forecasting](https://github.com/jyoti0225/Air-Pollution-Forecasting) — PM2.5 time-series forecasting with LSTM
 
 ## Data
 
